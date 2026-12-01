@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tangkap Koin</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #101936, #243b72);
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.game {
+  width: min(92vw, 700px);
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 10px;
+}
+
+.info {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+
+.box {
+  background: rgba(255,255,255,.12);
+  padding: 10px 14px;
+  border-radius: 12px;
+  flex: 1;
+}
+
+#arena {
+  position: relative;
+  height: 500px;
+  border: 3px solid rgba(255,255,255,.5);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0b1228;
+}
+
+#coin {
+  position: absolute;
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  display: none;
+  place-items: center;
+  font-size: 30px;
+  cursor: pointer;
+  user-select: none;
+  background: #ffd43b;
+  box-shadow: 0 0 20px #ffd43b;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+button {
+  margin-top: 14px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 12px;
+  background: #4dabf7;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #339af0;
+}
+
+#message {
+  margin-top: 12px;
+  min-height: 24px;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+  <h1>🪙 Tangkap Koin!</h1>
+
+  <div class="info">
+    <div class="box">
+      Skor: <span id="score">0</span>
+    </div>
+
+    <div class="box">
+      ❤️ Nyawa: <span id="lives">3</span>
+    </div>
+
+    <div class="box">
+      ⏱️ Waktu: <span id="time">30</span>
+    </div>
+  </div>
+
+  <div id="arena">
+    <div id="coin">🪙</div>
+  </div>
+
+  <button id="start">Mulai Game</button>
+
+  <div id="message">
+    Klik "Mulai Game" untuk bermain!
+  </div>
+
+</div>
+
+<script>
+
+const arena = document.getElementById("arena");
+const coin = document.getElementById("coin");
+
+const scoreEl = document.getElementById("score");
+const livesEl = document.getElementById("lives");
+const timeEl = document.getElementById("time");
+
+const startBtn = document.getElementById("start");
+const message = document.getElementById("message");
+
+let score = 0;
+let lives = 3;
+let time = 30;
+
+let playing = false;
+
+let timer;
+let moveTimer;
+
+
+// Membuat posisi koin secara acak
+function randomPosition() {
+
+  const maxX = arena.clientWidth - coin.offsetWidth;
+  const maxY = arena.clientHeight - coin.offsetHeight;
+
+  const x = Math.random() * maxX;
+  const y = Math.random() * maxY;
+
+  coin.style.left = x + "px";
+  coin.style.top = y + "px";
+}
+
+
+// Memindahkan koin
+function moveCoin() {
+
+  if (!playing) return;
+
+  randomPosition();
+}
+
+
+// Mengakhiri game
+function endGame(text) {
+
+  playing = false;
+
+  clearInterval(timer);
+  clearInterval(moveTimer);
+
+  coin.style.display = "none";
+
+  startBtn.textContent = "Main Lagi";
+
+  message.textContent =
+    text + " Skor akhir: " + score;
+}
+
+
+// Memulai game
+function startGame() {
+
+  score = 0;
+  lives = 3;
+  time = 30;
+
+  playing = true;
+
+  scoreEl.textContent = score;
+  livesEl.textContent = lives;
+  timeEl.textContent = time;
+
+  message.textContent =
+    "Tangkap koin sebanyak mungkin!";
+
+  startBtn.textContent = "Restart";
+
+  coin.style.display = "grid";
+
+  randomPosition();
+
+
+  clearInterval(timer);
+  clearInterval(moveTimer);
+
+
+  // Timer
+  timer = setInterval(() => {
+
+    time--;
+
+    timeEl.textContent = time;
+
+    if (time <= 0) {
+
+      endGame("⏰ Waktu habis!");
+
+    }
+
+  }, 1000);
+
+
+  // Kecepatan awal koin
+  moveTimer = setInterval(moveCoin, 900);
+}
+
+
+// Ketika koin diklik
+coin.addEventListener("click", (event) => {
+
+  event.stopPropagation();
+
+  if (!playing) return;
+
+  score++;
+
+  scoreEl.textContent = score;
+
+
+  // Semakin tinggi skor,
+  // semakin cepat koin berpindah
+  clearInterval(moveTimer);
+
+  const speed =
+    Math.max(300, 900 - score * 20);
+
+  moveTimer =
+    setInterval(moveCoin, speed);
+
+
+  randomPosition();
+
+});
+
+
+// Jika pemain mengklik arena tetapi tidak mengenai koin
+arena.addEventListener("click", () => {
+
+  if (!playing) return;
+
+  lives--;
+
+  livesEl.textContent = lives;
+
+  if (lives <= 0) {
+
+    endGame("💥 Nyawa habis!");
+
+  }
+
+});
+
+
+// Tombol mulai
+startBtn.addEventListener(
+  "click",
+  startGame
+);
+
+</script>
+
+</body>
+</html>
